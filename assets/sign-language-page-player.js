@@ -198,16 +198,8 @@
     return container;
   }
 
-  async function togglePlayer() {
-    if (document.getElementById(PLAYER_ID)) {
-      closePlayer();
-      return;
-    }
-
-    // The play control may be inside a popover that closes after this click,
-    // so start narration before waiting for the video mapping or metadata.
-    startNarrationIfNeeded();
-
+  async function openPlayer() {
+    if (document.getElementById(PLAYER_ID)) return;
     const videoNumber = currentVideoNumber();
     const displayNumber = currentDisplayNumber() || videoNumber;
     if (!videoNumber) return;
@@ -220,6 +212,25 @@
     setButtonState(true);
   }
 
+  async function togglePlayer() {
+    if (document.getElementById(PLAYER_ID)) {
+      closePlayer();
+      return;
+    }
+
+    // The play control may be inside a popover that closes after this click,
+    // so start narration before waiting for the video mapping or metadata.
+    startNarrationIfNeeded();
+    await openPlayer();
+  }
+
+  function autoOpenPlayer() {
+    // Give the page content and reader interface a moment to mount first.
+    window.setTimeout(() => {
+      openPlayer().catch((error) => console.error("[sign-language]", error));
+    }, 350);
+  }
+
   document.addEventListener("click", (event) => {
     const button = event.target instanceof Element
       ? event.target.closest(`button[aria-label="${SIGN_BUTTON_LABEL}"]`)
@@ -229,4 +240,10 @@
     event.stopImmediatePropagation();
     togglePlayer().catch((error) => console.error("[sign-language]", error));
   }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoOpenPlayer, { once: true });
+  } else {
+    autoOpenPlayer();
+  }
 })();
